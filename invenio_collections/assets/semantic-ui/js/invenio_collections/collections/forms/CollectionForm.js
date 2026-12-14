@@ -18,6 +18,7 @@ const CollectionFormInner = ({
   testQueryResult = null,
   testQuerySuccess = null,
   testQueryHits,
+  testQueryLoading = false,
   error = "",
   slugGeneration = false,
   community = null,
@@ -107,6 +108,8 @@ const CollectionFormInner = ({
                   <Button
                     type="button"
                     fluid
+                    loading={testQueryLoading}
+                    disabled={testQueryLoading}
                     onClick={(e) => {
                       e.preventDefault();
                       onTest(values);
@@ -175,6 +178,7 @@ CollectionFormInner.propTypes = {
   testQueryResult: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
   testQuerySuccess: PropTypes.bool,
   testQueryHits: PropTypes.array.isRequired,
+  testQueryLoading: PropTypes.bool,
   error: PropTypes.string,
   slugGeneration: PropTypes.bool,
   community: PropTypes.object,
@@ -190,6 +194,7 @@ const CollectionForm = ({
   testQueryResult = null,
   testQuerySuccess = null,
   testQueryHits = [],
+  testQueryLoading = false,
   error = "",
   slugGeneration = false,
   community = null,
@@ -212,6 +217,7 @@ const CollectionForm = ({
       testQueryResult={testQueryResult}
       testQuerySuccess={testQuerySuccess}
       testQueryHits={testQueryHits}
+      testQueryLoading={testQueryLoading}
       error={error}
       slugGeneration={slugGeneration}
       community={community}
@@ -229,6 +235,7 @@ CollectionForm.propTypes = {
   testQueryResult: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
   testQuerySuccess: PropTypes.bool,
   testQueryHits: PropTypes.array,
+  testQueryLoading: PropTypes.bool,
   error: PropTypes.string,
   slugGeneration: PropTypes.bool,
   community: PropTypes.object,
