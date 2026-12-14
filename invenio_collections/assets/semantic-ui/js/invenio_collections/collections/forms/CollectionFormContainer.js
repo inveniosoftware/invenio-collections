@@ -26,6 +26,7 @@ class CollectionFormContainer extends Component {
     testQueryResult: null,
     testQuerySuccess: null,
     testQueryHits: [],
+    testQueryLoading: false,
   };
 
   componentWillUnmount() {
@@ -66,6 +67,7 @@ class CollectionFormContainer extends Component {
       ? collectionApi.previewCollectionRecords(collectionTreeSlug, contextSlug, values)
       : collectionApi.previewBaseCollectionRecords(collectionTreeSlug, values);
 
+    this.setState({ testQueryLoading: true });
     this.cancellableTest = withCancel(apiCall);
     try {
       const response = await this.cancellableTest.promise;
@@ -73,12 +75,14 @@ class CollectionFormContainer extends Component {
         testQuerySuccess: true,
         testQueryResult: response.data.hits.total,
         testQueryHits: response.data.hits.hits,
+        testQueryLoading: false,
       });
     } catch (error) {
       if (error === "UNMOUNTED") return;
       this.setState({
         testQuerySuccess: false,
         testQueryResult: error.response?.data?.message || "Network error",
+        testQueryLoading: false,
       });
     }
   };
@@ -142,7 +146,13 @@ class CollectionFormContainer extends Component {
       handleCancel = () => {},
       slugGeneration: slugGenerationProp,
     } = this.props;
-    const { testQueryResult, testQuerySuccess, testQueryHits, error } = this.state;
+    const {
+      testQueryResult,
+      testQuerySuccess,
+      testQueryHits,
+      testQueryLoading,
+      error,
+    } = this.state;
     const slugGeneration = slugGenerationProp ?? !this.isEditing();
 
     return (
@@ -155,6 +165,7 @@ class CollectionFormContainer extends Component {
         testQueryResult={testQueryResult}
         testQuerySuccess={testQuerySuccess}
         testQueryHits={testQueryHits}
+        testQueryLoading={testQueryLoading}
         error={error}
         slugGeneration={slugGeneration}
         community={community}
