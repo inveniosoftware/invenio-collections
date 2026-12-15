@@ -94,9 +94,11 @@ class Collection:
         self.model.update(**kwargs)
         return self
 
-    def extend_query(self, search_query):
+    def extend_query(self, search_query, parse=None):
         """Extend the collection's query with an additional search query constraint."""
-        return self.query & dsl.Q("query_string", query=search_query)
+        if parse is None:
+            parse = self._query_string
+        return self.build_query(parse) & parse(search_query)
 
     def add(self, slug, title, search_query, order=None, depth=2):
         """Add a subcollection to the collection."""
@@ -109,6 +111,11 @@ class Collection:
             depth=depth,
         )
 
+    @staticmethod
+    def _query_string(search_query):
+        """Parse a search query into a raw query string query (default parser)."""
+        return dsl.Q("query_string", query=search_query)
+
     @property
     def collection_tree(self):
         """Get the collection tree object.
@@ -117,17 +124,22 @@ class Collection:
         """
         return CollectionTree(self.model.collection_tree)
 
-    @property
-    def query(self):
-        """Get the collection query."""
+    def build_query(self, parse=None):
+        """Build the collection query, including its ancestors' queries."""
         import operator
         from functools import reduce
 
-        from invenio_search.engine import dsl
+        if parse is None:
+            parse = self._query_string
 
-        queries = [dsl.Q("query_string", query=a.search_query) for a in self.ancestors]
-        queries.append(dsl.Q("query_string", query=self.search_query))
+        queries = [parse(a.search_query) for a in self.ancestors]
+        queries.append(parse(self.search_query))
         return reduce(operator.and_, queries)
+
+    @property
+    def query(self):
+        """Get the collection query."""
+        return self.build_query()
 
     @cached_property
     def ancestors(self):
