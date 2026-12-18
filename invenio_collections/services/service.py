@@ -13,7 +13,6 @@ from invenio_records_resources.services import (
 )
 from invenio_records_resources.services.base import Service
 from invenio_records_resources.services.uow import ModelCommitOp, unit_of_work
-from invenio_search.engine import dsl
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 
@@ -432,6 +431,9 @@ class CollectionsService(Service):
         else:
             collection = collection_or_id
 
+        # Parse collection queries in the same way as record search queries.
+        parser = self.records_service.config.search.query_parser_cls(identity)
+
         collection_namespace_id = collection.collection_tree.namespace_id
         if collection_namespace_id:
             res = self.records_service.search(
@@ -440,7 +442,7 @@ class CollectionsService(Service):
                 community_id=str(collection_namespace_id),
                 # add this as generic argument for non-community aware search services
                 namespace_id=str(collection_namespace_id),
-                extra_filter=collection.query,
+                extra_filter=collection.build_query(parser.parse),
                 params=params,
             )
         else:
@@ -477,16 +479,19 @@ class CollectionsService(Service):
             slug=tree_slug, namespace_id=namespace_id
         )
 
+        # Parse collection queries in the same way as record search queries.
+        parser = self.records_service.config.search.query_parser_cls(identity)
+
         if slug:
             collection = self.collection_cls.read(slug=slug, ctree_id=ctree.id)
             if search_query:
-                new_search_query = collection.extend_query(search_query)
+                new_search_query = collection.extend_query(search_query, parser.parse)
             else:
                 # No additional query, use collection's existing query
-                new_search_query = collection.query
+                new_search_query = collection.build_query(parser.parse)
         else:
             if search_query:
-                new_search_query = dsl.Q("query_string", query=search_query)
+                new_search_query = parser.parse(search_query)
             else:
                 # No query at all, return all records in namespace
                 new_search_query = None
